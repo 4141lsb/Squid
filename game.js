@@ -311,7 +311,7 @@ function gpsAvailable() {
 
 function startGps() {
   if (!gpsAvailable()) {
-    setGpsButton('error', 'GPS: NICHT VERF&Uuml;GBAR');
+    setGpsButton('error', 'GPS: NICHT VERFÜGBAR');
     comm('alert', 'System: GPS benötigt eine sichere Verbindung (HTTPS oder localhost). Simulation bleibt aktiv.');
     updateHint();
     return;
@@ -353,6 +353,7 @@ function onGpsFix(pos) {
     state.gps.firstFixDone = true;
     setGpsButton('on', 'GPS: AKTIV ±' + Math.round(state.gps.accuracy) + 'M');
     comm('success', '✔ GPS-FIX erhalten: ±' + Math.round(state.gps.accuracy) + ' m. Dein Agent folgt jetzt deiner echten Position.');
+    comm('alert', 'Hinweis: Kartenausschnitte werden live von CARTO geladen – daraus lässt sich deine ungefähre reale Position ableiten. Für den Prod-Betrieb: eigener Tile-Dienst (EU), siehe README.');
     if (map) map.flyTo({ center: [state.pos.lng, state.pos.lat], zoom: Math.max(map.getZoom(), 14), duration: 1200 });
   } else {
     setGpsButton('on', 'GPS: AKTIV ±' + Math.round(state.gps.accuracy) + 'M');
@@ -390,7 +391,7 @@ function clearAccuracyCircle() {
 function setGpsButton(cls, label) {
   const btn = document.getElementById('gps-toggle');
   btn.className = cls;
-  btn.innerHTML = label;
+  btn.textContent = label;
 }
 
 function updateHint() {
