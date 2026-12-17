@@ -80,7 +80,8 @@ const state = {
   missions: [],
   filter: 'all',
   log: [],
-  eventSeq: 0
+  eventSeq: 0,
+  gps: { active: false, watchId: null, accuracy: null, firstFixDone: false }
 };
 
 let missionSeq = 0;
@@ -200,6 +201,17 @@ function initMap() {
       .setLngLat([state.pos.lng, state.pos.lat])
       .addTo(map);
 
+    // GPS-Genauigkeitskreis (dynamisch)
+    map.addSource('selfaccuracy', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({
+      id: 'selfaccuracy-fill', type: 'fill', source: 'selfaccuracy',
+      paint: { 'fill-color': '#4fd08a', 'fill-opacity': 0.10 }
+    });
+    map.addLayer({
+      id: 'selfaccuracy-line', type: 'line', source: 'selfaccuracy',
+      paint: { 'line-color': '#4fd08a', 'line-width': 1, 'line-opacity': 0.45, 'line-dasharray': [2, 3] }
+    });
+
     // Gegner-Marker
     state.enemies.forEach(e => {
       const el = document.createElement('div');
@@ -216,6 +228,7 @@ function initMap() {
 
   map.on('click', e => {
     if (!state.started) return;
+    if (state.gps.active) return;
     const target = { lat: e.lngLat.lat, lng: e.lngLat.lng };
     if (e.originalEvent.shiftKey) {
       state.pos = target;
@@ -279,6 +292,116 @@ function refreshEnemyZones() {
     geometry: { type: 'Polygon', coordinates: circlePolygon(e.pos.lng, e.pos.lat, WORLD.enemySearchRadius) }
   }));
   map.getSource('enemyzones').setData({ type: 'FeatureCollection', features });
+}
+
+/* ============ Echtes GPS ============ */
+
+function initGpsToggle() {
+  document.getElementById('gps-toggle').addEventListener('click', () => {
+    if (!state.started) return;
+    if (state.gps.active) stopGps();
+    else startGps();
+  });
+  updateHint();
+}
+
+function gpsAvailable() {
+  return 'geolocation' in navigator && window.isSecureContext;
+}
+
+function startGps() {
+  if (!gpsAvailable()) {
+    setGpsButton('error', 'GPS: NICHT VERF&Uuml;GBAR');
+    comm('alert', 'System: GPS benötigt eine sichere Verbindung (HTTPS oder localhost). Simulation bleibt aktiv.');
+    updateHint();
+    return;
+  }
+  state.gps.active = true;
+  state.gps.firstFixDone = false;
+  setGpsButton('on', 'GPS: AKTIV ...');
+  comm('system', 'GPS-KOPPLUNG läuft … warte auf ersten Satelliten-Fix.');
+  state.gps.watchId = navigator.geolocation.watchPosition(onGpsFix, onGpsError, {
+    enableHighAccuracy: true,
+    maximumAge: 2000,
+    timeout: 20000
+  });
+  updateHint();
+}
+
+function stopGps() {
+  if (state.gps.watchId !== null) {
+    navigator.geolocation.clearWatch(state.gps.watchId);
+    state.gps.watchId = null;
+  }
+  state.gps.active = false;
+  state.gps.accuracy = null;
+  setGpsButton('', 'GPS: AUS');
+  clearAccuracyCircle();
+  comm('system', 'GPS-KOPPLUNG getrennt. Simulation (Klick-Bewegung) wieder aktiv.');
+  updateHint();
+}
+
+function onGpsFix(pos) {
+  if (!state.gps.active) return;
+  state.pos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+  state.gps.accuracy = pos.coords.accuracy;
+  state.dest = null;
+  clearDestMarker();
+  if (selfMarker) selfMarker.setLngLat([state.pos.lng, state.pos.lat]);
+  updateAccuracyCircle();
+  if (!state.gps.firstFixDone) {
+    state.gps.firstFixDone = true;
+    setGpsButton('on', 'GPS: AKTIV ±' + Math.round(state.gps.accuracy) + 'M');
+    comm('success', '✔ GPS-FIX erhalten: ±' + Math.round(state.gps.accuracy) + ' m. Dein Agent folgt jetzt deiner echten Position.');
+    if (map) map.flyTo({ center: [state.pos.lng, state.pos.lat], zoom: Math.max(map.getZoom(), 14), duration: 1200 });
+  } else {
+    setGpsButton('on', 'GPS: AKTIV ±' + Math.round(state.gps.accuracy) + 'M');
+  }
+  updateHint();
+}
+
+function onGpsError(err) {
+  if (err.code === err.PERMISSION_DENIED) {
+    comm('alert', 'System: GPS-Zugriff verweigert. Simulation bleibt aktiv.');
+    stopGps();
+    setGpsButton('error', 'GPS: VERWEIGERT');
+  } else if (err.code === err.POSITION_UNAVAILABLE || err.code === err.TIMEOUT) {
+    comm('alert', 'System: Kein GPS-Signal (' + (err.message || 'unbekannter Grund') + '). Weitere Versuche laufen …');
+  }
+  updateHint();
+}
+
+function updateAccuracyCircle() {
+  if (!map || !map.getSource('selfaccuracy') || state.gps.accuracy == null) return;
+  const features = [{
+    type: 'Feature',
+    properties: {},
+    geometry: { type: 'Polygon', coordinates: circlePolygon(state.pos.lng, state.pos.lat, Math.max(state.gps.accuracy, 5)) }
+  }];
+  map.getSource('selfaccuracy').setData({ type: 'FeatureCollection', features });
+}
+
+function clearAccuracyCircle() {
+  if (map && map.getSource('selfaccuracy')) {
+    map.getSource('selfaccuracy').setData({ type: 'FeatureCollection', features: [] });
+  }
+}
+
+function setGpsButton(cls, label) {
+  const btn = document.getElementById('gps-toggle');
+  btn.className = cls;
+  btn.innerHTML = label;
+}
+
+function updateHint() {
+  const hint = document.getElementById('status-hint');
+  if (state.gps.active) {
+    hint.textContent = state.gps.accuracy == null
+      ? 'GPS aktiv – warte auf ersten Fix (draußen geht es schneller).'
+      : 'GPS AKTIV (±' + Math.round(state.gps.accuracy) + ' m) – dein Agent folgt deiner echten Position.';
+  } else {
+    hint.textContent = 'Klicke auf die Karte, um deinen Agenten zu bewegen. SHIFT+Klick = sofortige Verlegung (Demo).';
+  }
 }
 
 /* ============ Weltgenerierung ============ */
@@ -594,7 +717,7 @@ function acceptMission(id) {
 
 function startScan() {
   if (state.scanning) return;
-  state.scanning = { startedAt: Date.now() };
+  state.scanning = { startedAt: Date.now(), lat: state.pos.lat, lng: state.pos.lng };
   comm('system', 'SIGNAL-SCAN initiiert … 10 Sekunden. Bleib in Position.');
   renderActiveMission();
 }
@@ -657,7 +780,7 @@ function tick() {
   lastTick = now;
   if (!state.started || !map) return;
 
-  movePlayer(dt);
+  if (!state.gps.active) movePlayer(dt);
   moveEnemies(dt);
 
   if (selfMarker) selfMarker.setLngLat([state.pos.lng, state.pos.lat]);
@@ -670,7 +793,9 @@ function tick() {
 
   // Scan-Fortschritt (Scan bricht ab, sobald der Agent sich bewegt)
   if (state.scanning) {
-    if (state.dest) {
+    const movedAway = state.dest ||
+      haversine(state.pos, { lat: state.scanning.lat, lng: state.scanning.lng }) > WORLD.poiArriveRadius;
+    if (movedAway) {
       state.scanning = null;
       comm('alert', 'SIGNAL-SCAN ABGEBROCHEN – Agent hat die Position verlassen.');
     } else {
@@ -759,6 +884,7 @@ function startGame() {
 
   setInterval(tick, 250);
   startTicker();
+  initGpsToggle();
 
   setInterval(() => { renderMissions(); }, 5000);
 }
