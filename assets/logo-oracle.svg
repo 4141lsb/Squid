@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Agent.io Logo: Karten-Pin mit Agenten-Silhouette">
+  <!-- App-Icon Hintergrund: dunkles Grau mit winzigem Magenta-Anteil (Komplementärfarbe von Grün) -->
+  <rect width="512" height="512" rx="112" fill="#1F1A2A"/>
+
+  <!-- Karten-Pin (Umriss) -->
+  <path d="M256 452
+           C 218 396 148 322 148 214
+           A 108 108 0 1 1 364 214
+           C 364 322 294 396 256 452 Z"
+        fill="#0D1117"
+        stroke="#48c4d8"
+        stroke-width="22"
+        stroke-linejoin="round"/>
+
+  <!-- Agenten-Silhouette: Aktenkoffer statt Hut, darunter Schultern -->
+  <g fill="#48c4d8">
+    <!-- Koffergriff -->
+    <rect x="242" y="178" width="28" height="16" rx="8" fill="none" stroke="#48c4d8" stroke-width="8"/>
+    <!-- Kofferkorpus -->
+    <rect x="220" y="196" width="72" height="44" rx="8"/>
+    <!-- Deckelnaht -->
+    <rect x="220" y="208" width="72" height="4" fill="#1F1A2A"/>
+    <!-- Schultern mit hochgeschlagenem Mantelkragen -->
+    <path d="M202 292
+             C 208 262 228 248 256 248
+             C 284 248 304 262 310 292 Z"/>
+  </g>
+</svg>

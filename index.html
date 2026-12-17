@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; img-src 'self' data: blob: https://*.basemaps.cartocdn.com; connect-src 'self' https://*.basemaps.cartocdn.com https://demotiles.maplibre.org; style-src 'self' 'unsafe-inline'; font-src 'self' data:" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
+  <title>AGENT.IO // Terminal – Prototyp</title>
+  <link rel="stylesheet" href="vendor/maplibre-gl.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- SPLASH -->
+  <div id="splash" class="overlay">
+    <div class="splash-inner">
+      <img class="splash-logo" src="assets/logo.svg" alt="Agent.io Logo: Karten-Pin mit Agenten-Silhouette" />
+      <div class="splash-text">AGENT.IO</div>
+      <div class="splash-sub">TERMINAL WIRD INITIALISIERT<span class="dots"><span>.</span><span>.</span><span>.</span></span></div>
+    </div>
+  </div>
+
+  <!-- AGENCY-WAHL -->
+  <div id="agency-select" class="overlay">
+    <div class="overlay-box">
+      <img class="overlay-logo" src="assets/logo.svg" alt="Agent.io Logo: Karten-Pin mit Agenten-Silhouette" />
+      <div class="overlay-brand">AGENT.IO</div>
+      <div class="overlay-sub">GEHEIMDIENST-TERMINAL v0.1 &mdash; PROTYP // PILOTSEKTOR: BERLIN</div>
+      <p class="overlay-text">Identifiziere dich, Agent. Die Wahl deiner Agency ist <strong>permanent</strong>.</p>
+      <div id="agency-cards"></div>
+      <div class="codename-row">
+        <label for="codename">CODENAME</label>
+        <input id="codename" maxlength="16" spellcheck="false" placeholder="z.B. NACHTFALTER" />
+        <button id="start-btn" disabled>ZUGANG ANFORDERN</button>
+      </div>
+      <div class="overlay-foot">Prototyp &mdash; simulierte Welt, keine echten Standortdaten.</div>
+    </div>
+  </div>
+
+  <!-- KOPFZEILE -->
+  <header id="topbar">
+    <div class="brand"><img class="brand-logo" src="assets/logo.svg" alt="" />AGENT.IO<span class="brand-sub">//TERMINAL</span></div>
+    <div id="status-chips">
+      <span class="chip" id="chip-agency">&mdash;</span>
+      <span class="chip" id="chip-codename">&mdash;</span>
+      <span class="chip" id="chip-clearance">CLR 1</span>
+      <span class="chip" id="chip-integrity">INTEGRIT&Auml;T 92%</span>
+      <span class="chip" id="chip-credits">CYBER$ 0</span>
+      <span class="chip clock" id="chip-clock">--:--:--</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- SEITENPANEL -->
+    <aside id="panel">
+      <nav id="tabs">
+        <button class="tab active" data-tab="missions">AUFTR&Auml;GE</button>
+        <button class="tab" data-tab="comm">COMM-LINK</button>
+      </nav>
+
+      <section id="tab-missions" class="tab-page active">
+        <div id="active-mission" class="hidden">
+          <div class="panel-title">AKTIVER AUFTRAG</div>
+          <div id="active-mission-body"></div>
+        </div>
+        <div class="panel-title">MISSIONS-BOARD</div>
+        <div class="filters">
+          <span class="filter-label">FILTER:</span>
+          <button class="filter active" data-filter="all">ALLE</button>
+          <button class="filter" data-filter="recon">AUFKL&Auml;RUNG</button>
+          <button class="filter" data-filter="courier">KURIER</button>
+        </div>
+        <div id="mission-list"></div>
+      </section>
+
+      <section id="tab-comm" class="tab-page">
+        <div class="panel-title">WELT-TICKER &amp; AGENCY-FUNK</div>
+        <div id="comm-log"></div>
+      </section>
+    </aside>
+
+    <!-- RADAR -->
+    <div id="map-wrap">
+      <div id="map"></div>
+      <div id="map-legend">
+        <span><i class="lg lg-self"></i> DU</span>
+        <span><i class="lg lg-drop"></i> DEAD DROP</span>
+        <span><i class="lg lg-safe"></i> SAFE HOUSE</span>
+        <span><i class="lg lg-enemy"></i> FEINDLICHES SIGNAL</span>
+      </div>
+      <div id="danger-alert" class="hidden">&#9888; ENTTARNT &mdash; VERLASSE DEN SUCHKREIS ODER SUCH EIN SAFE HOUSE AUF!</div>
+    </div>
+  </main>
+
+  <!-- FUSSZEILE -->
+  <footer id="statusbar">
+    <span id="status-hint">Klicke auf die Karte, um deinen Agenten zu bewegen. SHIFT+Klick = sofortige Verlegung (Demo).</span>
+    <span id="status-mission"></span>
+  </footer>
+
+  <script src="vendor/maplibre-gl.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
