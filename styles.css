@@ -238,6 +238,19 @@ main { display: flex; height: calc(100vh - 46px - 34px); }
   display: flex; gap: 14px; font-size: 10px; letter-spacing: 1px; color: var(--dim);
 }
 #map-legend .lg { display: inline-block; width: 9px; height: 9px; margin-right: 5px; }
+
+#gps-toggle {
+  position: absolute; top: 12px; left: 12px; z-index: 10;
+  background: rgba(10, 14, 18, 0.88);
+  border: 1px solid var(--line);
+  color: var(--dim);
+  padding: 8px 14px;
+  font-size: 10px; letter-spacing: 2px; font-weight: 700;
+  cursor: pointer;
+}
+#gps-toggle:hover { border-color: var(--cyan); color: var(--text); }
+#gps-toggle.on { color: var(--green); border-color: var(--green); }
+#gps-toggle.error { color: var(--red); border-color: var(--red); }
 .lg-self { background: var(--green); }
 .lg-drop { background: var(--amber); }
 .lg-safe { background: #2c6e4c; }
